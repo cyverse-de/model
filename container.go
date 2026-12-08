@@ -44,6 +44,9 @@ type ContainerImage struct {
 	Auth         string `json:"auth"`
 	URL          string `json:"url"`
 	OSGImagePath string `json:"osg_image_path"`
+	// Digest pins the image, e.g. "sha256:…". The DE sets it for agent tools,
+	// which run their image by digest.
+	Digest string `json:"digest,omitempty"`
 }
 
 // Container describes a container used as part of a DE job.
