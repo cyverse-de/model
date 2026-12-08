@@ -1,6 +1,10 @@
 package model
 
-import "testing"
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
 
 func TestStepContainerID(t *testing.T) {
 	s := inittests(t)
@@ -293,5 +297,35 @@ func TestStepContainerGPUModelsEmpty(t *testing.T) {
 	}
 	if len(gpumodels) != 0 {
 		t.Errorf("The number of GPU models was '%d' instead of 0 when not specified", len(gpumodels))
+	}
+}
+
+func TestContainerImageDigest(t *testing.T) {
+	const digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	tests := []struct {
+		name string
+		json string
+		want string
+	}{
+		{name: "digest", json: `{"name":"harbor.cyverse.org/de/agent","tag":"1.0","digest":"` + digest + `"}`, want: digest},
+		{name: "no digest", json: `{"name":"harbor.cyverse.org/de/agent","tag":"1.0"}`, want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var image ContainerImage
+			if err := json.Unmarshal([]byte(tt.json), &image); err != nil {
+				t.Fatal(err)
+			}
+			if image.Digest != tt.want {
+				t.Errorf("Digest = %q, want %q", image.Digest, tt.want)
+			}
+			out, err := json.Marshal(image)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if hasKey := strings.Contains(string(out), `"digest"`); hasKey != (tt.want != "") {
+				t.Errorf("marshalled %s; digest key present = %v", out, hasKey)
+			}
+		})
 	}
 }
